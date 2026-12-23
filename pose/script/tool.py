@@ -1,5 +1,6 @@
 import importlib
 import os
+from fractions import Fraction
 import os.path as osp
 import shutil
 import sys
@@ -125,6 +126,6 @@ def read_frames(video_path):
 def get_fps(video_path):
     container = av.open(video_path)
     video_stream = next(s for s in container.streams if s.type == "video")
-    fps = video_stream.average_rate
+    fps = Fraction(str(video_stream.average_rate))   # PyAV's own rational has no //
     container.close()
     return fps

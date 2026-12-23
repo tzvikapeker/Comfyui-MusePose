@@ -20,6 +20,7 @@ import torch.nn.functional as F
 from collections import namedtuple
 
 import copy
+import folder_paths
 import cv2
 import moviepy.video.io.ImageSequenceClip
 
@@ -528,7 +529,8 @@ class posealign_class:
     def posealign_func(self, image, video, detect_resolution, image_resolution, max_frame, align_frame):
         ref_image = 255.0 * image[0].cpu().numpy()
         ref_image = Image.fromarray(np.clip(ref_image, 0, 255).astype(np.uint8))
-        image_path = os.path.join(PROJECT_DIR, "data/ref_image.jpg")
+        image_path = os.path.join(folder_paths.get_temp_directory(), "musepose_ref_image.jpg")
+        os.makedirs(os.path.dirname(image_path), exist_ok=True)
         ref_image.save(image_path)
         
         Param = namedtuple('Param', [
@@ -785,7 +787,7 @@ class musepose_class:
 
         ref_image = 255.0 * image[0].cpu().numpy()
         ref_image = Image.fromarray(np.clip(ref_image, 0, 255).astype(np.uint8))
-        image_path = os.path.join(PROJECT_DIR, "data/ref_image.jpg")
+        image_path = os.path.join(folder_paths.get_temp_directory(), "musepose_ref_image.jpg")
 
         return musepose(args, image_path, video)
  
