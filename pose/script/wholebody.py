@@ -25,6 +25,12 @@ DWPOSE_SAFE_GLOBALS = [
 ]
 
 
+def detector_device(device):
+    """The person detector ends in mmcv's own NMS, which a wheel built without CUDA cannot run on a card."""
+    from mmcv.ops import get_compiling_cuda_version
+    return device if get_compiling_cuda_version() != "not available" else "cpu"
+
+
 class Wholebody:
     def __init__(self, 
                  det_config=None, det_ckpt=None, 
@@ -44,7 +50,7 @@ class Wholebody:
             pose_ckpt = "https://huggingface.co/wanghaofan/dw-ll_ucoco_384/resolve/main/dw-ll_ucoco_384.pth"
         
         # build detector
-        self.detector = init_detector(det_config, det_ckpt, device=device)
+        self.detector = init_detector(det_config, det_ckpt, device=detector_device(device))
         self.detector.cfg = adapt_mmdet_pipeline(self.detector.cfg)
 
         # build pose estimator
@@ -55,7 +61,7 @@ class Wholebody:
                 device=device)
     
     def to(self, device):
-        self.detector.to(device)
+        self.detector.to(detector_device(device))
         self.pose_estimator.to(device)
         return self
     
