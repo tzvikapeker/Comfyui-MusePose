@@ -3,12 +3,26 @@ import os
 import numpy as np
 import warnings
 import mmcv
+import torch
+from mmengine.logging.history_buffer import HistoryBuffer
 from mmpose.apis import inference_topdown
 from mmpose.apis import init_model as init_pose_estimator
 from mmpose.evaluation.functional import nms
 from mmpose.utils import adapt_mmdet_pipeline
 from mmpose.structures import merge_data_samples
 from mmdet.apis import inference_detector, init_detector
+
+
+# What the DWPose checkpoint pickles beyond tensors; torch 2.6+ refuses these by default.
+# numpy.core is the path written in the file. ComfyUI itself allows scalar, dtype and Float64DType.
+DWPOSE_SAFE_GLOBALS = [
+    HistoryBuffer,
+    (np._core.multiarray._reconstruct, 'numpy.core.multiarray._reconstruct'),
+    np.ndarray,
+    np.dtypes.UInt8DType,
+    np.dtypes.Float32DType,
+    np.dtypes.Int64DType,
+]
 
 
 class Wholebody:
@@ -34,10 +48,11 @@ class Wholebody:
         self.detector.cfg = adapt_mmdet_pipeline(self.detector.cfg)
 
         # build pose estimator
-        self.pose_estimator = init_pose_estimator(
-            pose_config,
-            pose_ckpt,
-            device=device)
+        with torch.serialization.safe_globals(DWPOSE_SAFE_GLOBALS):
+            self.pose_estimator = init_pose_estimator(
+                pose_config,
+                pose_ckpt,
+                device=device)
     
     def to(self, device):
         self.detector.to(device)
